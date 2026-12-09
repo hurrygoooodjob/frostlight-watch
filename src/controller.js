@@ -92,7 +92,7 @@ function launchDuo(scenes) {
   function onEvent(e) {
     if(!active)return;
     const {arena,fx}=active;
-    if((e.type==='basic'||e.type==='skill')&&e.hero) arena.hitPose?.(e.hero);
+    if((e.type==='basic'||e.type==='skill'||e.type==='bladeArrival')&&e.hero) arena.hitPose?.(e.hero,e);
     fx.event(e);
     if(e.type==='skill'&&e.manual) {
       const followUp=e.hero==='riven'&&e.slot==='Q'&&e.stage>1?' · 第'+e.stage+'段':'';
@@ -102,7 +102,7 @@ function launchDuo(scenes) {
     } else if(e.type==='denied')ui.notice(e.message,'info');
     else if(e.type==='upgrade')ui.notice(DUO_CHAMPIONS[e.hero].skills[e.slot].name+'升至 '+e.level+' 级','upgrade');
     else if(e.type==='wave'&&e.wave>1)ui.notice('第 '+e.wave+' 波 · '+e.name+'　'+waveTips[e.wave],'wave');
-    else if(e.type==='iceAim'&&active.battle?.state.selected==='lux')ui.notice('艾希准备放箭 · 瞄准蓝色标记的指挥官','freeze');
+    else if(e.type==='iceAim'&&active.battle?.state.selected==='lux')ui.notice('艾希准备放箭 · 瞄准蓝色标记的敌人','freeze');
     else if(e.type==='freeze'&&active.battle?.state.selected==='lux')ui.notice('冰箭命中 · 可接终极闪光','freeze');
     else if(e.type==='leak')ui.notice('敌军突破 · 防线剩余 '+e.lives,'leak');
     else if(e.type==='end')ended=true;
@@ -112,7 +112,7 @@ function launchDuo(scenes) {
     raf=requestAnimationFrame(animate);if(!active||paused)return;
     const dt=Math.max(0,Math.min(.12,(now-previous)/1000));previous=now;
     const {arena,battle,fx}=active;battle.tick(dt);arena.setMobs(battle.state.mobs);
-    arena.setShadow(battle.state.heroes.zed?.shadow,battle.state.heroes.zed?.deathShadow);arena.draw(dt);
+    arena.setShadow(battle.state.heroes.zed?.shadow,battle.state.heroes.zed?.deathShadow);arena.draw(dt,battle.state);
     fx.draw(dt,battle.state,pointer,armed);ui.update(battle.state);
     if(ended){setArmed(null);ui.end(battle.state);cancelAnimationFrame(raf);}
   }
@@ -161,8 +161,9 @@ function launchDuo(scenes) {
     if(starting||!validTeam(team))return;
     if(navigator.userActivation?.isActive)menuAudio=activateDuoAudio(menuAudio);
     starting=true;curtain.hidden=false;curtain.firstElementChild.textContent='正在布置'+spec.name+'…';
-    requestAnimationFrame(()=>setTimeout(()=>{
+    requestAnimationFrame(()=>setTimeout(async()=>{
       try{
+        await prepareChampionActors(team);
         const arena=createDuoArena(spec,team),fx=createDuoFeedback(overlay,arena,menuAudio);
         active={arena,fx,spec,team:team.slice(),battle:null};
         const battle=active.battle=createDuoBattle(spec,arena,onEvent);

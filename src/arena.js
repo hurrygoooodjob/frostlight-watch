@@ -92,11 +92,12 @@ function createDuoArena(spec,team) {
     return {geometry:soup.build(),tip:tipPosition};
   }
   function figure(kind,station,scale,ringColor) {
-    const asset=kind==='ashe'||kind==='lux'?bridgeModel(kind):makeArenaFighter(kind);
-    const model=new THREE.Mesh(asset.geometry,MAT.world);
+    const actor=makeChampionActor(kind);
+    const asset=actor?null:(kind==='ashe'||kind==='lux'?bridgeModel(kind):makeArenaFighter(kind));
+    const model=actor?actor.model:new THREE.Mesh(asset.geometry,MAT.world);
     model.name=kind;
     model.castShadow=model.receiveShadow=true;
-    model.scale.setScalar(scale);
+    if(!actor)model.scale.setScalar(scale);
     model.position.set(station.x,floor(station.x,station.z),station.z);
     model.rotation.y=Math.atan2(home.x-station.x,home.z-station.z);
     R.scene.add(model);
@@ -107,7 +108,7 @@ function createDuoArena(spec,team) {
       arc.rotation.x=-HPI; ringMesh.add(arc);
     }
     ringMesh.position.copy(model.position); ringMesh.position.y+=.035; R.scene.add(ringMesh);
-    return {model,ringMesh,ringMat,tipPosition:asset.tip,station,targetAngle:model.rotation.y,phase:0,moving:0,strike:0};
+    return {id:kind,actor,model,ringMesh,ringMat,tipPosition:asset?.tip,station,targetAngle:model.rotation.y,phase:0,moving:0,strike:0};
   }
   const nav=makeArenaNavigation(canWalk,home);
   const placements=new Map();
@@ -140,13 +141,14 @@ function createDuoArena(spec,team) {
   const heroes={};
   for(const id of team) heroes[id]=figure(id,stations[id],id==='lux'?1.31:1.29,colors[id]);
   const shadows=heroes.zed?[0x79669b,0xaa5066].map(color=>{
-    const shade=new THREE.Mesh(heroes.zed.model.geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.53,depthWrite:false}));
-    shade.scale.copy(heroes.zed.model.scale);shade.visible=false;R.scene.add(shade);return shade;
+    const actor=makeChampionActor('zed',color);
+    const model=actor?actor.model:new THREE.Mesh(heroes.zed.model.geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.53,depthWrite:false}));
+    model.scale.copy(heroes.zed.model.scale);model.visible=false;R.scene.add(model);return {actor,model};
   }):[];
   function setShadow(wShadow,rShadow) {
-    shadows.forEach((shade,index)=>{
-      const p=index?rShadow:wShadow;shade.visible=!!p&&Number.isFinite(p.x+p.z);
-      if(shade.visible){shade.position.set(p.x,floor(p.x,p.z),p.z);shade.rotation.y=heroes.zed.targetAngle;}
+    shadows.forEach(({model},index)=>{
+      const p=index?rShadow:wShadow;model.visible=!!p&&Number.isFinite(p.x+p.z);
+      if(model.visible){model.position.set(p.x,floor(p.x,p.z),p.z);model.rotation.y=heroes.zed.targetAngle;}
     });
   }
   const view = new THREE.Vector3(), ray = new THREE.Raycaster(), cursor = new THREE.Vector2();
@@ -195,9 +197,16 @@ function createDuoArena(spec,team) {
     CAM.z=clamp(CAM.z-sy*across+cy*depth,-BH,BH);
     cameraMoved=true;updateView();
   }
+  function weaponPoint(id,fraction=1){
+    const h=heroes[id];
+    if(!h)return null;
+    const v=h.actor?h.actor.weapon(fraction):h.tipPosition.clone().applyMatrix4(h.model.matrixWorld);
+    return {x:v.x,z:v.z,height:v.y-floor(v.x,v.z)};
+  }
   function tip(kind) {
     const hero=heroes[kind];
     if(!hero)return null;
+    if(hero.actor)return project(hero.actor.weapon(1));
     hero.model.updateWorldMatrix(true,false);
     return project(view.copy(hero.tipPosition).applyMatrix4(hero.model.matrixWorld));
   }
@@ -302,27 +311,42 @@ function createDuoArena(spec,team) {
     }
   }
   const frostTint=[.53,1.26,1.9];
-  function draw(dt) {
+  function draw(dt,state) {
     followHero(dt);
     scenery.update(dt);
     G.t+=dt; R.frameDt=dt; R.fade=1; SH.uTime.value=G.t;
     G.hbars.length=0; beginParts();updateFX(dt,G.t);
     for(const hero of Object.values(heroes)) {
       const {station:p,model,ringMesh}=hero;
-      const y=floor(p.x,p.z);
+      const h=state?.heroes[hero.id],motion=hero.motion;
+      let x=p.x,z=p.z;
+      if(motion){
+        motion.t=Math.min(1,motion.t+dt/motion.duration);
+        x=lerp(motion.x,p.x,motion.t);z=lerp(motion.z,p.z,motion.t);
+        if(motion.t>=1)hero.motion=null;
+      }
+      const y=floor(x,z);
       hero.moving=Math.max(0,hero.moving-dt*6);
       hero.strike=Math.max(0,hero.strike-dt*4.2);
       const stride=Math.sin(hero.phase)*hero.moving;
       const swing=Math.sin(hero.strike*Math.PI);
+      if(hero.actor){
+        model.visible=!(hero.id==='zed'&&h?.departUntil>state?.elapsed);
+        hero.actor.update(dt,hero.moving>.20,h?.exileUntil>state?.elapsed);
+        model.rotation.y=angDamp(model.rotation.y,hero.targetAngle,hero.actor.clip?.toLowerCase().includes('spell')?45:23,dt);
+        model.position.set(x,y,z);
+      }else{
       model.rotation.x=.14*swing;
       model.rotation.y=angDamp(model.rotation.y,hero.targetAngle,20,dt)+swing*.038;
       model.rotation.z=.018*Math.sin(G.t*2.6+(hero===heroes.lux?0:2))+.055*stride;
       model.position.set(p.x,y+Math.abs(stride)*.095+.022*Math.sin(G.t*2.25),p.z);
-      ringMesh.position.set(p.x,y+.036,p.z);ringMesh.rotation.y=G.t*.16;
+      }
+      ringMesh.position.set(x,y+.036,z);ringMesh.rotation.y=G.t*.16;
       const isSelected=hero===heroes[selected];
       ringMesh.scale.setScalar(isSelected?1.27+.035*Math.sin(G.t*5):.77);
       hero.ringMat.opacity=isSelected?.96:.38;
     }
+    for(const shade of shadows)if(shade.model.visible)shade.actor?.update(dt,false,false);
     for(const d of current) {
       const m=models.get(d.id);
       if(!m) continue;
@@ -350,10 +374,20 @@ function createDuoArena(spec,team) {
     const unit=models.get(id);
     return unit ? unit.y-floor(unit.x,unit.z) : 0;
   }
-  return {length:board.L,bridgeS,stations,scenery,
+  function hitPose(id,e){
+    const hero=heroes[id];if(!hero)return;
+    hero.strike=1;hero.actor?.cast(e);
+    if(e.type==='skill'){
+      const slides=(id==='riven'&&('QE'.includes(e.slot)))||(id==='lee'&&(e.slot==='Q'&&e.stage===2||e.slot==='W'&&e.allyId!==id))||(id==='yasuo'&&e.slot==='E');
+      if(slides&&e.from)hero.motion={x:e.from.x,z:e.from.z,duration:id==='riven'&&e.stage===3?.34:.18,t:0};
+      if(id==='zed'&&('QE'.includes(e.slot)))for(const s of shadows)if(s.model.visible)s.actor?.cast(e);
+    }
+  }
+  return {length:board.L,bridgeS,stations,scenery,weaponPoint,hitPose,
+    championPose:id=>heroes[id]?.actor?.clip||null,
+    pixelsPerUnit:()=>innerHeight/(R.cam.top-R.cam.bottom)*R.cam.zoom,
     facing:id=>({x:Math.sin(heroes[id].targetAngle),z:Math.cos(heroes[id].targetAngle)}), lux:stations.lux, ashe:stations.ashe, at, screen, ground, tip,mobLift,
     advance,dash,blink,walkablePoint,walkHero,setSelected,setShadow,faceHero:(id,x,z)=>{if(heroes[id])face(heroes[id],x,z);},
-    hitPose:id=>{if(heroes[id])heroes[id].strike=1;},
     faceLux:(x,z)=>{if(heroes.lux)face(heroes.lux,x,z);}, faceAshe:(x,z)=>{if(heroes.ashe)face(heroes.ashe,x,z);},
     walk:(right,down)=>selected?walkHero(selected,right,down):null,
     setMobs,draw};

@@ -1,13 +1,15 @@
 // PC spell interactions. Distances and damage use the miniature arena's units.
 function makeRangedKit(api) {
   const {state,arena,at,copy,dist,nearby,inLine,rayEnd,nextPoint,segment,status,hurt,shield,
-    arm,disarm,cast,delay,projectile,emit,isChampion}=api;
+    arm,disarm,cast,delay,projectile,emit}=api;
+  const releaseTime=.25;
   const attack=h=>DUO_CHAMPIONS[h.id].damage+(state.wave-1)*.7;
   const allies=()=>Object.values(state.heroes).filter(ally=>!(ally.respawn>0)&&!(ally.dead));
   function light(m){m.lightUntil=state.elapsed+6;}
   function ignite(h,m,e) {
     if(!(m.lightUntil>state.elapsed))return;
     m.lightUntil=0;
+    emit({type:'lightProc',hero:h.id,point:copy(at(m)),targetId:m.id});
     hurt(m,7+1.4*(h.level||state.wave),e,'magic');
   }
   function frost(m,empowered=false) {
@@ -24,6 +26,18 @@ function makeRangedKit(api) {
   function impact(h,slot,p,radius) {
     return {type:'impact',hero:h.id,slot,point:copy(p),radius,hits:0,kills:0};
   }
+  function flight(h,slot,to,speed,collide,done){
+    const from=copy(h),trail={slot,from,to:copy(to),p:copy(from)};
+    delay(releaseTime,()=>{
+      h.spellFlights??=[];h.spellFlights.push(trail);
+      const remove=()=>{h.spellFlights=h.spellFlights.filter(f=>f!==trail);};
+      projectile(from,to,speed,(a,b)=>{
+        trail.p=copy(b);
+        if(!collide(a,b))return false;
+        remove();return true;
+      },()=>{remove();done?.();});
+    });
+  }
   function detonate(h,z) {
     if(h.luxZone!==z)return;
     const hit=impact(h,'E',z.p,z.radius);
@@ -33,28 +47,30 @@ function makeRangedKit(api) {
   function lux(h,slot,goal,e,power) {
     if(slot==='Q') {
       const to=rayEnd(h,goal,13.4),hitIds=new Set();
-      effect(e,'line',to,.66);
-      projectile(copy(h),to,19,(a,b)=>{
+      effect(e,'line',to,.66);e.windup=releaseTime;
+      flight(h,slot,to,19,(a,b)=>{
         for(const m of inLine(a,b,.66)){
           if(hitIds.has(m.id))continue;
-          hitIds.add(m.id);light(m);status(m,'rooted',2);hurt(m,24*power,e);
+          hitIds.add(m.id);light(m);status(m,'rooted',2);m.lightBindUntil=state.elapsed+2;hurt(m,24*power,e);
+          emit({...impact(h,'Q',at(m),.66),targetId:m.id});
           if(hitIds.size===2)return true;
         }
         return false;
       });
     }else if(slot==='W'){
-      const to=rayEnd(h,goal,11),amount=10*power;
-      effect(e,'guard',to,.85);
+      const from=copy(h),to=rayEnd(h,goal,11),amount=10*power;
+      effect(e,'guard',to,.85);e.windup=releaseTime;
       shield(h,amount,2.5,'luxW-out');
-      h.prism={p:copy(h),goal:to,returning:false,visited:new Set([h.id]),amount};
+      delay(releaseTime,()=>{h.prism={p:copy(from),from,goal:to,returning:false,visited:new Set([h.id]),amount};});
     }else if(slot==='E'){
       if(h.luxZone){
         const z=h.luxZone;e.stage=2;effect(e,'area',z.p,z.radius);
         if(z.arrived)detonate(h,z);else z.detonateOnArrival=true;
         return;
       }
-      const p=nextPoint(h,goal,13),z={p,radius:2.8,power,arrived:false};
+      const p=nextPoint(h,goal,13),z={p,radius:2.8,power,arrived:false,from:copy(h),launched:state.elapsed};
       const flight=.15+dist(h,p)/16;
+      z.lands=state.elapsed+flight;
       effect(e,'area',p,z.radius);h.luxZone=z;e.stage=1;arm(h,'E',flight+5.1,.10);
       delay(flight,()=>{
         if(h.luxZone!==z)return;
@@ -87,15 +103,16 @@ function makeRangedKit(api) {
     }else if(slot==='W'){
       const angle=Math.atan2(goal.z-h.z,goal.x-h.x),length=12,spread=.50;
       const count=7+h.levels.W-1,struck=new Set();
-      effect(e,'cone',rayEnd(h,goal,length),length*Math.tan(spread));e.arrowCount=count;
+      effect(e,'cone',rayEnd(h,goal,length),length*Math.tan(spread));e.arrowCount=count;e.windup=releaseTime;
       for(let i=0;i<count;i++) {
         const dir=angle-spread+2*spread*i/(count-1);
         const to={x:h.x+length*Math.cos(dir),z:h.z+length*Math.sin(dir)};
-        projectile(copy(h),to,24,(a,b)=>{
+        flight(h,slot,to,24,(a,b)=>{
           const mob=inLine(a,b,.42)[0];
           if(!mob)return false;
           if(!struck.has(mob.id)){
-            struck.add(mob.id);frost(mob,isChampion(mob));hurt(mob,18*power,e,'physical');
+            struck.add(mob.id);frost(mob,true);hurt(mob,18*power,e,'physical');
+            emit({...impact(h,'W',at(mob),.42),targetId:mob.id});
           }
           return true;
         });
@@ -104,25 +121,29 @@ function makeRangedKit(api) {
       h.scoutCharges??=2;
       if(h.scoutCharges===0)return '鹰灵正在补充';
       h.scoutCharges--;
-      const p=copy(goal);effect(e,'mark',p,4);
+      const from=copy(h),p=copy(goal);effect(e,'mark',p,4);e.windup=releaseTime;
       h.scoutRechargeAt??=state.elapsed+scoutRecharge(h);
       h.hawkFlights??=[];
-      const hawk={p:copy(h),goal:copy(p)};
-      h.hawkFlights.push(hawk);
-      projectile(copy(h),p,20,(a,b)=>{hawk.p=copy(b);reveal(b,2.6,1);return false;},()=>{
-        h.hawkFlights=h.hawkFlights.filter(flight=>flight!==hawk);
-        h.scoutAreas??=[];h.scoutAreas.push({p,radius:4,until:state.elapsed+5});
-        reveal(p,4,1);
+      const hawk={p:copy(from),from,goal:copy(p)};
+      delay(releaseTime,()=>{
+        h.hawkFlights.push(hawk);
+        projectile(from,p,20,(a,b)=>{hawk.p=copy(b);reveal(b,2.6,1);return false;},()=>{
+          h.hawkFlights=h.hawkFlights.filter(flight=>flight!==hawk);
+          h.scoutAreas??=[];h.scoutAreas.push({p,radius:4,start:state.elapsed,until:state.elapsed+5});
+          emit(impact(h,'E',p,4));
+          reveal(p,4,1);
+        });
       });
     }else if(slot==='R'){
       const from=copy(h),to=rayEnd(from,goal,74),speed=18;
-      effect(e,'arrow',to,2.8);e.duration=dist(from,to)/speed;
-      projectile(from,to,speed,(a,b)=>{
-        const m=inLine(a,b,.85).find(isChampion);
+      effect(e,'arrow',to,2.8);e.duration=dist(from,to)/speed;e.windup=releaseTime;
+      flight(h,slot,to,speed,(a,b)=>{
+        const m=inLine(a,b,.85)[0];
         reveal(m?at(m):b,e.radius,.12);
         if(!m)return false;
         const p=at(m),distance=dist(from,p),duration=1+2.5*Math.min(1,distance/30);
         const hit=impact(h,'R',p,e.radius),damage=17*power;
+        hit.targetId=m.id;hit.from=from;
         reveal(p,e.radius,1);
         status(m,'frozen',duration);frost(m);hurt(m,damage,hit);
         for(const other of nearby(p,e.radius)){
@@ -134,7 +155,7 @@ function makeRangedKit(api) {
     }
   }
   function leadArrow(h,m) {
-    const travel=dist(h,at(m))/18;
+    const travel=releaseTime+dist(h,at(m))/18;
     const velocity=m.rooted||m.frozen?0:m.slowed?.60:1;
     return arena.at(Math.min(arena.length,m.s+m.speed*travel*velocity),m.lat);
   }
@@ -161,11 +182,11 @@ function makeRangedKit(api) {
       h.focusStacks??=0;h.scoutCharges??=2;
       if(h.icePlan){
         const plan=h.icePlan;
-        const commander=state.mobs.find(m=>m.id===plan.targetId&&m.hp>0);
-        if(h.mode!=='auto'||!commander||h.cooldowns.R>0)h.icePlan=null;
+        const marked=state.mobs.find(m=>m.id===plan.targetId&&m.hp>0);
+        if(h.mode!=='auto'||!marked||h.cooldowns.R>0)h.icePlan=null;
         else if(state.elapsed>=plan.fireAt){
           h.icePlan=null;
-          cast(h,'R',leadArrow(h,commander),commander.id,false);
+          cast(h,'R',leadArrow(h,marked),marked.id,false);
         }
       }
       if(!h.focus)h.attackSpeedBonus=0;
@@ -193,6 +214,7 @@ function makeRangedKit(api) {
         const d=segment(old,wand.p,ally);
         if(d.side>.88||d.along<-.35||d.along>d.length+.35)continue;
         wand.visited.add(ally.id);shield(ally,wand.amount,2.5,wand.returning?'luxW-back':'luxW-out');
+        emit({...impact(h,'W',ally,.85),allyId:ally.id,returning:wand.returning});
       }
       if(dist(wand.p,end)<.01){
         if(wand.returning)h.prism=null;
@@ -210,10 +232,10 @@ function makeRangedKit(api) {
     const p=at(m),d=dist(h,p),crowd=nearby(p,2.9).length;
     const use=(slot,g=p,id=m.id)=>((h.recasts[slot]>0||h.cooldowns[slot]<=0)&&cast(h,slot,g,id,false));
     if(h.id==='ashe'){
-      const leaders=state.mobs.filter(enemy=>enemy.hp>0&&isChampion(enemy)&&!enemy.frozen);
-      const close=leaders.sort((a,b)=>Math.abs(a.s-arena.bridgeS)-Math.abs(b.s-arena.bridgeS))[0];
+      const close=state.mobs.filter(enemy=>enemy.hp>0&&!enemy.frozen&&Math.abs(enemy.s-arena.bridgeS)<9&&dist(h,at(enemy))<16)
+        .sort((a,b)=>Math.abs(a.s-arena.bridgeS)-Math.abs(b.s-arena.bridgeS))[0];
       if(h.icePlan)return;
-      if(close&&Math.abs(close.s-arena.bridgeS)<9&&dist(h,at(close))<16&&h.cooldowns.R<=0){
+      if(close&&h.cooldowns.R<=0){
         if(arena.scenery?.bridgeProps&&state.wave===1&&!h.openingArrowCalled&&state.selected==='lux'){
           h.openingArrowCalled=true;
           h.icePlan={targetId:close.id,fireAt:state.elapsed+1.05};

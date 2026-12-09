@@ -1,5 +1,6 @@
 """Assemble Frostlight Watch from the engine, game modules and static assets."""
 import base64
+import gzip
 import json
 from runpy import run_path
 import tempfile
@@ -28,12 +29,16 @@ def build(output):
     scenes = json.loads(source(SCENES / "scenes.json"))
     assets = DEST / "assets"
     art = {s["id"]: media_uri(assets / (s["id"] + ".webp"), "image/webp") for s in scenes}
+    rigs = {f.stem:base64.b64encode(gzip.compress(f.read_bytes(),compresslevel=9,mtime=0)).decode('ascii')
+            for f in sorted((assets / "champions").glob("*.glb"))}
+    assert len(rigs)==6, "Expected six champion models"
     modules = [HEROES, SCENES / "layout.js", SCENES / "kit.js"]
     modules += [SCENES / (s["file"] + ".js") for s in scenes]
     modules += [SRC / f for f in ("scenery-north.js","scenery-instruments.js","scenery-motion.js","live-preview.js",
-        "champions.js","ui.js","fighters.js","navigation.js","arena.js","kit-ranged.js","kit-fighters.js","kit-blades.js","combat.js","feedback.js","controller.js")]
+        "champions.js","ui.js","fighters.js","runtime-loader.js","champion-actors.js","navigation.js","arena.js","kit-ranged.js","kit-fighters.js","kit-blades.js","combat.js","spell-fx-ranged.js","spell-fx-fighters.js","spell-fx-blades.js","feedback.js","controller.js")]
     payload = "\n".join(["window.duoArtwork="+json.dumps(art)+";",
         "const DUO_SCENES="+json.dumps(scenes,ensure_ascii=False)+";",
+        "const duoRigData="+json.dumps(rigs)+";",
         *(source(f) for f in modules)])
     assert "</script" not in payload
     game = native.replace(START,payload)

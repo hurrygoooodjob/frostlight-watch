@@ -42,7 +42,7 @@ function createDuoBattle(spec, arena, onEvent = () => {}) {
     const dx=aim.x-from.x,dz=aim.z-from.z,l=Math.hypot(dx,dz);
     return l?{x:from.x+dx/l*reach,z:from.z+dz/l*reach}:copy(from);
   }
-  const emit=e=>(onEvent(e),e);
+  const emit=e=>{e.time=state.elapsed;onEvent(e);return e;};
   let lastReason='',nextId=1,spawned=0,spawnIn=0,breakIn=0,acc=0,announced=false;
   const pending=[],walls=[],shots=[];
   state.hostileShots=shots;state.windWalls=walls;
