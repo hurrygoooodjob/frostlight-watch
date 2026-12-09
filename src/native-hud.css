@@ -1,0 +1,51 @@
+:root {
+  --cw-bg: rgba(9,11,17,.86); --cw-bg2:rgba(24,27,38,.94); --cw-bd:#5d4c35;
+  --cw-amber:#e8b04a; --cw-ember:#ff8a3c; --cw-tx:#efe4cd; --cw-dim:#a79e8a;
+  --cw-red:#e5553c; --cw-ok:#9fd08a; --cw-cold:#8fc7ff; --cw-dark:#0b0d14;
+  --cw-font:CinderHUD,FusionHUD,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+* {box-sizing:border-box}
+html,body {width:100%;height:100%;margin:0;background:var(--cw-dark);color:var(--cw-tx);font:16px/1.4 var(--cw-font);font-synthesis:none}
+#gl,#duo-effects {position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl {z-index:0} #duo-effects {z-index:1;pointer-events:none} #hud,#safe {display:none}
+.duo-in-battle #gl {cursor:crosshair}
+#duo-ui {position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none}
+[hidden] {display:none!important}
+h1,h2,p {margin:0} kbd,button {font:inherit} b,strong,h1,h2 {font-weight:normal}
+button {appearance:none;border:0;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled {cursor:default}
+button:focus-visible {outline:2px solid #ffe2a0;outline-offset:3px}
+.cw-plate,.cw-button {
+  --edge:var(--plate-edge,var(--cw-bd)); --fill:var(--plate-fill,var(--cw-bg));
+  --notch:2px;
+  border:var(--notch) solid transparent; border-radius:0; background-color:transparent;
+  background-image:linear-gradient(var(--fill),var(--fill)),linear-gradient(var(--edge),var(--edge)),linear-gradient(var(--edge),var(--edge)),linear-gradient(var(--edge),var(--edge)),linear-gradient(var(--edge),var(--edge));
+  background-origin:padding-box,border-box,border-box,border-box,border-box;
+  background-clip:padding-box,border-box,border-box,border-box,border-box;
+  background-repeat:no-repeat;
+  background-size:100% 100%,calc(100% - var(--notch)*2) var(--notch),calc(100% - var(--notch)*2) var(--notch),var(--notch) calc(100% - var(--notch)*2),var(--notch) calc(100% - var(--notch)*2);
+  background-position:center,top center,bottom center,center left,center right;
+}
+.cw-button:is(:hover,:focus-visible):enabled {--edge:var(--cw-amber);--fill:var(--cw-bg2)}
+.cw-button:focus-visible {box-shadow:inset 0 0 0 1px #ffe2a0}
+.cw-button:active:enabled {transform:translateY(2px)}
+.cw-button:disabled {--edge:#3a342c;color:var(--cw-dim)}
+.cw-button[aria-pressed=true] {--edge:var(--cw-amber)}
+.duo-render-preview #duo-ui,.duo-render-preview #duo-effects,.duo-render-preview #duo-loading {display:none!important}
+#duo-landmark-label {position:fixed;z-index:4;pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);font:16px/1.3 var(--cw-font);padding:3px 7px;--plate-edge:var(--cw-amber);color:var(--cw-tx)}
+.duo-modal,#duo-loading {position:fixed;inset:0;display:grid;place-content:center;pointer-events:auto;background:rgba(8,10,14,.48)}
+#duo-loading {z-index:999;justify-items:center;gap:10px}
+#duo-loading strong,#duo-loading button {padding:9px 15px}
+.duo-dialog {width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 20px);overflow:auto;padding:14px;--plate-edge:var(--cw-amber);--plate-fill:rgba(10,12,17,.96)}
+.duo-dialog h2 {color:var(--cw-amber);font-size:24px;line-height:1.3;display:flex;align-items:center;gap:10px}
+.duo-dialog h2 svg {width:22px;height:24px}
+.duo-dialog p {font-size:16px;color:var(--cw-dim);margin:8px 0 14px}
+.duo-dialog button {min-height:39px;width:100%;display:block;margin-top:5px}
+.duo-dialog .duo-primary {--plate-edge:var(--cw-amber);color:var(--cw-amber)}
+#duo-spell-guide summary {cursor:pointer;text-align:center;margin-top:5px;padding:7px;color:var(--cw-tx)}
+#duo-guide-team {display:flex;gap:3px}
+#duo-guide-team button {min-height:32px}
+#duo-guide-team [aria-pressed=true] {color:var(--cw-amber)}
+#duo-guide-list {margin:6px 0 8px;max-height:min(26dvh,210px);overflow:auto;overscroll-behavior:contain;font-size:15px;padding:0 5px 0 1px}
+#duo-guide-list dt {color:var(--cw-amber);margin-top:7px}
+#duo-guide-list dd {margin:2px 0}

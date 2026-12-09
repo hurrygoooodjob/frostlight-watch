@@ -1,0 +1,207 @@
+/* Match the original three floating plates and leave the middle of the road playable. */
+.duo-hud {
+  position: absolute;
+  inset: 0;
+  color: var(--cw-tx);
+  font-family: var(--cw-font);
+  pointer-events: none;
+  --hud-left: max(10px, env(safe-area-inset-left));
+  --hud-right: max(10px, env(safe-area-inset-right));
+  --hud-top: max(10px, env(safe-area-inset-top));
+  --hud-bottom: max(10px, env(safe-area-inset-bottom));
+  --hud-key: 40px;
+  --hud-gap: 6px;
+}
+.duo-hud button { pointer-events: auto; font-family: inherit; }
+.duo-hud button:focus-visible { --plate-edge: #ffe2a0; }
+.duo-hud svg { flex: none; width: 18px; height: 18px; }
+.duo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.duo-metrics, .duo-wave-plate, .duo-hero[data-hero="auto"] { position: absolute; top: var(--hud-top); }
+.duo-metrics {
+  left: var(--hud-left);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+  padding: 6px 12px;
+  pointer-events: auto;
+}
+.duo-stat { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+.duo-stat svg { width: 17px; height: 20px; }
+.duo-stat strong, .duo-wave-row { font-size: 18px; font-weight: 400; line-height: 1; }
+.duo-stat strong { min-width: 2ch; }
+.duo-wave-plate {
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 157px;
+  padding: 8px 12px;
+}
+.duo-wave-row { display: flex; align-items: center; gap: 6px; color: var(--cw-amber); }
+.duo-wave-detail { display: flex; gap: 8px; font-size: 12px; line-height: 1.25; color: var(--cw-dim); }
+.duo-wave-detail span { white-space: nowrap; }
+.duo-wave-detail b { font-weight: 400; }
+.duo-notice, .duo-help-row {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  text-align: center;
+  line-height: 1.4;
+}
+.duo-notice { top: max(16%,calc(var(--hud-top) + 68px)); padding: 8px 14px; font-size: 16px; --plate-edge: var(--cw-amber); }
+.duo-notice[data-kind="freeze"] { color: var(--cw-cold); --plate-edge: var(--cw-cold); }
+.duo-notice[data-kind="combo"] { color: #ffe2a0; }
+.duo-notice[data-kind="leak"] { --plate-edge: var(--cw-red); }
+.duo-pause {
+  position: absolute;
+  bottom: var(--hud-bottom);
+  left: var(--hud-left);
+  display: grid;
+  place-items: center;
+  width: var(--hud-key);
+  height: var(--hud-key);
+  padding: 0;
+}
+.duo-pause svg { width: 15px; height: 15px; }
+.duo-dock { display: contents; }
+.duo-roster {
+  position: absolute;
+  left: calc(var(--hud-left) + var(--hud-key) + var(--hud-gap));
+  bottom: var(--hud-bottom);
+  display: flex;
+  gap: var(--hud-gap);
+}
+.duo-hero { display: flex; align-items: center; justify-content: start; gap: 6px; min-height: var(--hud-key); padding: 5px 9px; text-align: left; }
+.duo-hero svg { width: 21px; height: 21px; color: var(--hero-color,var(--cw-tx)); }
+.duo-hero-meta { display: grid; gap: 1px; }
+.duo-hero b { font-size: 13px; line-height: 1.25; font-weight: 600; white-space: nowrap; }
+.duo-mode { color: var(--cw-dim); font-size: 10px; line-height: 1.2; white-space: nowrap; }
+.duo-hero[data-mode="manual"] { --plate-edge: var(--cw-amber); }
+.duo-hero[data-mode="manual"] .duo-mode { color: var(--cw-amber); }
+.duo-hero[data-hero="auto"] {
+  position: fixed;
+  right: var(--hud-right);
+  gap: 7px;
+  padding: 8px 12px;
+  min-height: 52px;
+  min-width: 145px;
+  --plate-edge: var(--cw-amber);
+}
+.duo-hero[data-hero="auto"][aria-pressed="true"] { --plate-edge: var(--cw-bd); }
+.duo-hero[data-hero="auto"] svg { align-self: start; width: 19px; height: 19px; }
+.duo-hero[data-hero="auto"] b { color: var(--cw-amber); font-size: 16px; }
+.duo-hero[data-hero="auto"][aria-pressed="true"] b { color: var(--cw-tx); }
+.duo-hero[data-hero="auto"] .duo-mode { font-size: 12px; }
+.duo-vitality { margin-top: 2px; color: var(--cw-ok); font-size: 10px; line-height: 1.25; }
+.duo-help-row {
+  bottom: calc(var(--hud-bottom) + 83px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 10px;
+  color: var(--cw-dim);
+  font-size: 12px;
+}
+.duo-dock[data-aiming="true"] .duo-help-row { --plate-edge: var(--cw-amber); color: var(--cw-tx); }
+#duo-aim-cancel { padding: 5px 8px; white-space: nowrap; }
+.duo-skillbook {
+  position: absolute;
+  right: var(--hud-right);
+  bottom: var(--hud-bottom);
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: var(--hud-gap);
+  width: min(440px,50%);
+  pointer-events: auto;
+}
+.duo-ability { position: relative; display: grid; grid-template-rows: 46px 24px; gap: 2px; min-width: 0; }
+.duo-use, .duo-buy { width: 100%; min-width: 0; }
+.duo-use {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 3px 6px;
+  padding: 4px 6px;
+  text-align: left;
+}
+.duo-use kbd { font: 400 18px/1 var(--cw-font); color: var(--cw-amber); }
+.duo-use b { font-size: 12px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.duo-skill-state { grid-column: 1/-1; color: var(--cw-ok); font-size: 11px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duo-use:disabled kbd, .duo-use:disabled .duo-skill-state { color: var(--cw-dim); }
+.duo-use[aria-pressed="true"] { --plate-edge: var(--cw-amber); }
+.duo-buy { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 2px 5px; font-size: 11px; }
+.duo-buy svg { width: 11px; height: 11px; }
+.duo-buy svg:nth-of-type(2) { margin-left: 4px; }
+.duo-level { color: var(--cw-dim); }
+.duo-price { color: var(--cw-amber); font-size: 12px; }
+.duo-buy[data-state="poor"] .duo-price { color: #e5826b; }
+.duo-buy[data-state="max"] svg { display: none; }
+.duo-effect {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: 190px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  --plate-edge: var(--cw-amber);
+  pointer-events: none;
+}
+@media (hover:hover) {
+  .duo-ability:hover .duo-effect, .duo-ability:focus-within .duo-effect { display: block; }
+}
+@media (max-width:850px) {
+  .duo-hero { padding: 4px 6px; gap: 4px; }
+  .duo-hero svg { width: 17px; height: 17px; }
+}
+@media (max-width:690px) {
+  .duo-hud { --hud-left: max(6px,env(safe-area-inset-left)); --hud-right: max(6px,env(safe-area-inset-right)); --hud-top: max(6px,env(safe-area-inset-top)); --hud-bottom: max(6px,env(safe-area-inset-bottom)); --hud-gap: 4px; }
+  .duo-metrics { padding: 6px 8px; gap: 8px; min-height: 32px; }
+  .duo-stat { gap: 3px; }
+  .duo-stat svg { width: 13px; height: 16px; }
+  .duo-stat strong { font-size: 14px; }
+  .duo-wave-plate { min-width: 0; }
+  .duo-wave-detail, .duo-hero[data-hero="auto"] .duo-mode { font-size: 11px; }
+  .duo-hero[data-hero="auto"] { min-width: 0; min-height: 42px; padding: 5px 7px; gap: 4px; }
+  .duo-hero[data-hero="auto"] b { font-size: 13px; }
+  .duo-skillbook { left: var(--hud-left); bottom: calc(var(--hud-bottom) + var(--hud-key) + 4px); width: auto; }
+  .duo-hero { min-width: 66px; }
+  .duo-help-row { bottom: calc(var(--hud-bottom) + var(--hud-key) + 85px); }
+  .duo-notice { padding: 6px 11px; font-size: 14px; }
+}
+@media (max-width:520px) {
+  .duo-wave-plate { top: calc(var(--hud-top) + 62px); gap: 3px; padding: 4px 8px; }
+  .duo-wave-row { font-size: 14px; }
+  .duo-wave-row svg { width: 14px; height: 15px; }
+  .duo-wave-detail { font-size: 10px; }
+  .duo-help-row { font-size: 11px; }
+  .duo-use { padding: 4px; column-gap: 4px; }
+  .duo-use kbd { font-size: 16px; }
+  .duo-use b { font-size: 11px; }
+  .duo-buy { gap: 2px; }
+}
+@media (pointer:coarse) {
+  .duo-hud { --hud-key: 44px; }
+  .duo-ability { grid-template-rows: 48px 32px; }
+  .duo-help-row { bottom: calc(var(--hud-bottom) + 90px); }
+}
+@media (max-width:690px) and (pointer:coarse) {
+  .duo-help-row { bottom: calc(var(--hud-bottom) + var(--hud-key) + 90px); }
+}
+@media (max-height:495px) and (orientation:landscape) {
+  .duo-hud { --hud-key: 34px; --hud-gap: 4px; }
+  .duo-ability { grid-template-rows: 37px 23px; }
+  .duo-hero { min-width: 0; padding: 3px 6px; }
+  .duo-skillbook { left: auto; bottom: var(--hud-bottom); width: min(420px,53%); }
+  .duo-help-row { bottom: calc(var(--hud-bottom) + 65px); }
+  .duo-help-row, .duo-use b { font-size: 11px; }
+}

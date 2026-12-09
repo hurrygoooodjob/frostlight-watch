@@ -1,0 +1,82 @@
+<div id="duo-ui">
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+    <!-- NATIVE-HUD-SPRITES -->
+  </svg>
+  <main class="duo-menu" id="duo-menu" hidden>
+    <div class="duo-book">
+      <section class="duo-feature" id="duo-map-feature" aria-labelledby="duo-title">
+        <div class="duo-preview" id="duo-preview" data-state="idle">
+          <img id="duo-art" alt=""/>
+          <div class="duo-view-bar">
+            <div class="duo-preview-caption cw-plate"><span id="duo-landmark" aria-live="polite"></span><span id="duo-preview-status" role="status"></span><button class="cw-button" id="duo-preview-retry" type="button" hidden>重新载入</button></div>
+            <div class="duo-view-actions" role="group" aria-label="战场视图" hidden>
+              <button class="cw-button" id="duo-zoom-out" type="button" aria-label="缩小视图" title="缩小">−</button>
+              <button class="cw-button" id="duo-zoom-in" type="button" aria-label="放大视图" title="放大">+</button>
+              <button class="cw-button" id="duo-landmark-next" type="button" aria-label="选择下一个地标" title="下一个地标"><svg aria-hidden="true"><use href="#duo-banner"/></svg></button>
+              <button class="cw-button" id="duo-view-reset" type="button" aria-label="复位视角" title="复位视角"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 2h1v2h1V3h2V2h3v1h1v1h1v4h-1v2H8v1H5v-1H3V9H2V7h2v1h1v1h3V8h1V5H8V4H6v1H4v1H1V2z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <button class="duo-motion-toggle cw-button" id="duo-motion-toggle" type="button" aria-pressed="true" aria-controls="duo-preview"><svg aria-hidden="true"><use href="#duo-pauseicon"/></svg><span>暂停动效</span></button>
+      </section>
+      <header class="duo-top">
+        <div class="duo-brand cw-plate"><svg aria-hidden="true"><use href="#duo-flame"/></svg>霜光守望</div>
+        <div class="duo-step-plate cw-plate">
+          <strong><svg aria-hidden="true"><use href="#duo-banner"/></svg><span id="duo-step">选择战场</span></strong>
+          <h1 id="duo-title"><span id="duo-location-name">荧根湿地</span></h1>
+        </div>
+        <button class="duo-advance cw-button" id="duo-start" type="button"><strong><svg aria-hidden="true"><use href="#duo-hand"/></svg>选择英雄</strong><small>编组 3 人出战</small></button>
+        <button class="duo-advance cw-button" id="duo-change-map" type="button"><strong><svg aria-hidden="true"><use href="#duo-banner"/></svg>更换战场</strong></button>
+      </header>
+      <nav class="duo-shelf cw-plate" id="duo-map-shelf" aria-label="五张可选地图">
+        <div class="duo-map-brief"><span id="duo-recommended">推荐首战</span><span id="duo-pitch"></span></div>
+        <div class="duo-maps" id="duo-maps"></div>
+        <div class="duo-allies" id="duo-menu-roster" aria-label="已选阵容" hidden></div>
+      </nav>
+      <section class="duo-draft" id="duo-team" aria-labelledby="duo-draft-title" hidden>
+        <img id="duo-location-art" class="duo-location-art" alt=""/>
+        <div class="duo-draft-main cw-plate">
+          <div class="duo-draft-heading">
+            <h2 id="duo-draft-title" tabindex="-1"><svg aria-hidden="true"><use href="#duo-helm"/></svg>组建阵容</h2>
+            <span id="duo-team-count" role="status"></span>
+          </div>
+          <p id="duo-draft-intro">首位英雄由你操控，另两位自动协防。</p>
+          <div class="duo-picks" id="duo-picks" role="group" aria-label="六名候选英雄"></div>
+          <span id="duo-team-tip" aria-live="polite"></span>
+          <div class="duo-team-foot">
+            <button type="button" class="cw-button" id="duo-recommend-team" title="选择拉克丝、艾希和李青"><svg aria-hidden="true"><use href="#duo-star"/></svg>推荐阵容</button>
+            <button type="button" class="cw-button" id="duo-deploy" disabled><svg aria-hidden="true"><use href="#duo-hand"/></svg>开始战斗</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="duo-hud" id="duo-hud" hidden>
+    <div class="duo-metrics cw-plate" role="group" aria-label="战斗资源">
+      <span class="duo-stat" title="防线生命"><svg aria-hidden="true"><use href="#duo-flame"/></svg><span class="duo-sr">防线生命</span><strong id="duo-life"></strong></span>
+      <span class="duo-stat" title="小队金币"><svg aria-hidden="true"><use href="#duo-coin"/></svg><span class="duo-sr">小队金币</span><strong id="duo-gold"></strong></span>
+      <span class="duo-stat" title="击退敌军"><svg aria-hidden="true"><use href="#duo-skull"/></svg><span class="duo-sr">击退敌军</span><strong id="duo-kills"></strong></span>
+    </div>
+    <section class="duo-wave-plate cw-plate" aria-label="波次与敌方等级">
+      <strong class="duo-wave-row"><svg aria-hidden="true"><use href="#duo-banner"/></svg>Wave <span id="duo-wave"></span></strong>
+      <span class="duo-wave-detail"><span id="duo-arena-name"></span><span>敌方等级 <b id="duo-tier"></b></span></span>
+    </section>
+    <button type="button" class="duo-pause cw-button" id="duo-pause" aria-label="暂停战斗" title="暂停战斗 (Esc)"><svg aria-hidden="true"><use href="#duo-pauseicon"/></svg></button>
+    <div id="duo-notice" class="duo-notice cw-plate" role="status" aria-live="polite" hidden></div>
+    <div class="duo-dock" id="duo-dock">
+      <div class="duo-roster" id="duo-roster" role="group" aria-label="接管英雄或开启全自动"></div>
+      <div class="duo-help-row cw-plate"><span id="duo-help"></span><button type="button" class="cw-button" id="duo-aim-cancel" hidden>取消瞄准</button></div>
+      <div class="duo-skillbook" id="duo-skills" role="group" aria-label="当前英雄的技能与升级" hidden></div>
+    </div>
+  </div>
+  <div id="duo-modal" class="duo-modal" hidden>
+    <section class="duo-dialog cw-plate" role="dialog" aria-modal="true" aria-labelledby="duo-dialog-title" aria-describedby="duo-dialog-copy">
+      <h2><svg aria-hidden="true"><use id="duo-dialog-symbol" href="#duo-banner"/></svg><span id="duo-dialog-title"></span></h2><p id="duo-dialog-copy"></p>
+      <button type="button" class="duo-primary cw-button" id="duo-continue">继续战斗</button>
+      <button type="button" class="duo-alt cw-button" id="duo-restart">重试此战</button>
+      <button type="button" class="duo-alt cw-button" id="duo-edit-team">调整阵容并重开</button>
+      <details id="duo-spell-guide"><summary class="cw-button">本队技能</summary><div id="duo-guide-team" role="group" aria-label="查看英雄技能"></div><dl id="duo-guide-list"></dl></details>
+      <button type="button" class="duo-alt cw-button" id="duo-back">返回选图</button>
+    </section>
+  </div>
+</div>
